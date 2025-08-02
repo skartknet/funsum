@@ -1,0 +1,16 @@
+{
+  "short_name": "Subtraction Fun",
+  "name": "Subtraction Practice for Kids",
+  "description": "A fun and simple app for kids to practice basic subtraction. It generates a test of 20 random equations, tracks answers, and provides results with the total time taken.",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#3b82f6",
+  "background_color": "#bfdbfe"
+}
