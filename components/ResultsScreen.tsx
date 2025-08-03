@@ -14,13 +14,33 @@ interface ResultsScreenProps {
 
 export const ResultsScreen: React.FC<ResultsScreenProps> = ({ results, totalTime, onPlayAgain, bestTime, isNewBestTime, isTestPassed }) => {
   const correctAnswers = results.filter(r => r.isCorrect).length;
+  const incorrectAnswers = results.length - correctAnswers;
+
+  const renderResultMessage = () => {
+    if (isTestPassed) {
+      return (
+        <h1 className="text-4xl font-bold text-green-600">
+          All answers correct! Well done!! 🎉
+        </h1>
+      );
+    }
+
+    const responseText = incorrectAnswers === 1 ? 'answer' : 'answers';
+    const headerText = incorrectAnswers < 3
+      ? `You had ${incorrectAnswers} wrong ${responseText}, but you were so close!! Keep it up! 🦄`
+      : `There were ${incorrectAnswers} ${responseText} incorrect. Try again, you can do it! 🦾`;
+
+    return (
+      <h1 className="text-3xl font-bold text-red-600">
+        {headerText}
+      </h1>
+    );
+  };
 
   return (
     <div className="w-full max-w-2xl p-8 bg-white rounded-2xl shadow-2xl animate-fade-in-up">
       <div className="text-center mb-8">
-        <h1 className={`text-4xl font-bold ${isTestPassed ? 'text-green-600' : 'text-red-600'}`}>
-          {isTestPassed ? 'Test was passed!' : 'Test was failed :('}
-        </h1>
+        {renderResultMessage()}
         <p className="text-2xl mt-4 text-gray-700">
           You scored <span className={`font-bold ${isTestPassed ? 'text-green-500' : 'text-red-500'}`}>{correctAnswers}</span> out of {results.length}!
         </p>

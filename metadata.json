@@ -1,5 +1,6 @@
 {
   "name": "Subtraction Practice for Kids",
   "description": "A fun and simple app for kids to practice basic subtraction. It generates a test of 20 random equations, tracks answers, and provides results with the total time taken.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "prompt": ""
 }

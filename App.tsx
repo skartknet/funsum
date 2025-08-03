@@ -9,24 +9,25 @@ import { ResultsScreen } from './components/ResultsScreen';
 
 const LEADERBOARD_KEY = 'subtractionFunLeaderboard';
 
-const getHighScores = (): HighScore[] => {
+const getLeaderboard = (): HighScore[] => {
   try {
-    const scoresJSON = localStorage.getItem(LEADERBOARD_KEY);
-    return scoresJSON ? JSON.parse(scoresJSON) : [];
+    const leaderboardJSON = localStorage.getItem(LEADERBOARD_KEY);
+    if (!leaderboardJSON) return [];
+    const scores = JSON.parse(leaderboardJSON);
+    return Array.isArray(scores) ? scores : [];
   } catch (error) {
-    console.error("Failed to parse high scores from localStorage", error);
+    console.error("Failed to parse leaderboard from localStorage", error);
     return [];
   }
 };
 
-const saveHighScores = (scores: HighScore[]) => {
+const saveLeaderboard = (scores: HighScore[]) => {
   try {
     localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(scores));
   } catch (error) {
-    console.error("Failed to save high scores to localStorage", error);
+    console.error("Failed to save leaderboard to localStorage", error);
   }
 };
-
 
 const generateEquations = (): Equation[] => {
   const equations: Equation[] = [];
@@ -45,10 +46,11 @@ const App: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(0);
   const [startTime, setStartTime] = useState<number>(0);
   const [endTime, setEndTime] = useState<number>(0);
-  const [highScores, setHighScores] = useState<HighScore[]>([]);
+  const [leaderboard, setLeaderboard] = useState<HighScore[]>([]);
+  const [isNewBestTime, setIsNewBestTime] = useState(false);
 
   useEffect(() => {
-    setHighScores(getHighScores());
+    setLeaderboard(getLeaderboard());
   }, []);
 
   const handleStart = useCallback(() => {
@@ -56,6 +58,7 @@ const App: React.FC = () => {
     setUserAnswers([]);
     setCurrentQuestionIndex(0);
     setStartTime(Date.now());
+    setIsNewBestTime(false);
     setGameState(GameState.InProgress);
   }, []);
 
@@ -72,27 +75,30 @@ const App: React.FC = () => {
       
       const totalTime = Math.round((finishTime - startTime) / 1000);
 
-      // Check if all answers are correct before saving score
       const finalResults: Result[] = questions.map((q, i) => ({
         ...q,
         userAnswer: newAnswers[i],
         isCorrect: q.minuend - q.subtrahend === newAnswers[i],
       }));
       
-      const correctAnswers = finalResults.filter(r => r.isCorrect).length;
+      const isTestPassed = finalResults.every(r => r.isCorrect);
 
-      if (correctAnswers === TOTAL_QUESTIONS) {
+      if (isTestPassed) {
+        const oldBestTime = leaderboard.length > 0 ? leaderboard[0].time : null;
+        if (!oldBestTime || totalTime < oldBestTime) {
+            setIsNewBestTime(true);
+        }
+
         const newScore: HighScore = { time: totalTime, date: finishTime };
-
-        const updatedScores = [...getHighScores(), newScore]
-          .sort((a, b) => a.time - b.time)
-          .slice(0, LEADERBOARD_SIZE);
+        const updatedLeaderboard = [...leaderboard, newScore]
+            .sort((a, b) => a.time - b.time)
+            .slice(0, LEADERBOARD_SIZE);
         
-        saveHighScores(updatedScores);
-        setHighScores(updatedScores);
+        saveLeaderboard(updatedLeaderboard);
+        setLeaderboard(updatedLeaderboard);
       }
     }
-  }, [currentQuestionIndex, userAnswers, startTime, questions]);
+  }, [currentQuestionIndex, userAnswers, startTime, questions, leaderboard]);
   
   const handlePlayAgain = useCallback(() => {
     setGameState(GameState.Idle);
@@ -121,9 +127,8 @@ const App: React.FC = () => {
           />
         );
       case GameState.Completed:
-        const bestTime = highScores.length > 0 ? highScores[0].time : null;
+        const bestTime = leaderboard.length > 0 ? leaderboard[0].time : null;
         const isTestPassed = results.every(r => r.isCorrect);
-        const isNewBestTime = isTestPassed && highScores.length > 0 && highScores[0].time === totalTime && highScores[0].date === endTime;
         return (
           <ResultsScreen
             results={results}
@@ -136,18 +141,15 @@ const App: React.FC = () => {
         );
       case GameState.Idle:
       default:
-        return <StartScreen onStart={handleStart} highScores={highScores} />;
+        return <StartScreen onStart={handleStart} leaderboard={leaderboard} />;
     }
   };
 
   return (
-    <main className="bg-blue-100 min-h-screen flex flex-col items-center justify-center font-sans p-4">
+    <main className="bg-blue-100 min-h-screen flex flex-col items-center justify-start font-sans p-4 pt-8">
       <div className="relative w-full max-w-2xl flex items-center justify-center">
         {renderContent()}
-      </div>
-       <footer className="text-center text-gray-500 mt-8">
-        <p>A fun subtraction game built with React & Tailwind CSS.</p>
-      </footer>
+      </div>       
     </main>
   );
 };
